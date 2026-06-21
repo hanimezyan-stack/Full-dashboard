@@ -1,0 +1,515 @@
+
+<h2 class="sr-only">Interactive single-page sales dashboard with tabs for sales performance, retention, and pipeline tracker</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: transparent; }
+.dash { background: #0d1117; border-radius: 14px; padding: 18px; font-family: Arial, sans-serif; color: #e6edf3; min-height: 580px; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.dash-title { font-size: 15px; font-weight: 500; color: #3fc9a0; }
+.live-badge { font-size: 11px; background: #1f2937; color: #3fc9a0; border: 0.5px solid #3fc9a0; border-radius: 99px; padding: 3px 10px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+.tab { font-size: 12px; font-weight: 500; padding: 7px 16px; border-radius: 8px; border: 0.5px solid #30363d; background: #161b22; color: #7d8590; cursor: pointer; transition: all 0.15s; }
+.tab.active { background: #3fc9a0; color: #0d1117; border-color: #3fc9a0; }
+.tab:hover:not(.active) { background: #21262d; color: #e6edf3; }
+.section { display: none; }
+.section.active { display: block; }
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.kpi { background: #161b22; border: 0.5px solid #30363d; border-radius: 10px; padding: 12px 14px; }
+.kpi-lbl { font-size: 11px; color: #7d8590; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+.kpi-val { font-size: 21px; font-weight: 500; }
+.kpi-sub { font-size: 11px; margin-top: 3px; }
+.teal { color: #3fc9a0; } .blue { color: #58a6ff; } .amber { color: #e3b341; } .red { color: #f85149; } .gray { color: #7d8590; }
+.charts-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-bottom: 10px; }
+.card { background: #161b22; border: 0.5px solid #30363d; border-radius: 10px; padding: 14px 16px; }
+.card-lbl { font-size: 12px; color: #7d8590; font-weight: 500; margin-bottom: 10px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.edit-bar { background: #161b22; border: 0.5px solid #30363d; border-radius: 10px; padding: 12px 16px; margin-top: 10px; }
+.edit-lbl { font-size: 11px; color: #7d8590; font-weight: 500; margin-bottom: 10px; }
+.inp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.inp-group label { font-size: 11px; color: #7d8590; display: block; margin-bottom: 3px; }
+.inp-group input { background: #0d1117; border: 0.5px solid #30363d; border-radius: 6px; color: #e3b341; font-size: 12px; font-weight: 500; padding: 5px 8px; width: 100%; }
+.inp-group input:focus { outline: none; border-color: #3fc9a0; }
+.refresh-btn { margin-top: 10px; background: #3fc9a0; color: #0d1117; border: none; border-radius: 6px; padding: 6px 16px; font-size: 12px; font-weight: 500; cursor: pointer; }
+.refresh-btn:hover { background: #2db88f; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bar-name { font-size: 12px; color: #e6edf3; width: 80px; flex-shrink: 0; }
+.bar-bg { flex: 1; background: #21262d; border-radius: 99px; height: 7px; }
+.bar-fill { height: 7px; border-radius: 99px; }
+.bar-pct { font-size: 11px; color: #7d8590; width: 34px; text-align: right; }
+.rep-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; flex-shrink: 0; }
+.rep-info p { font-size: 12px; color: #e6edf3; margin: 0; }
+.rep-info span { font-size: 11px; color: #7d8590; }
+.rep-val { font-size: 12px; font-weight: 500; margin-left: auto; }
+.reason-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 0.5px solid #21262d; }
+.reason-row:last-child { border-bottom: none; }
+.reason-name { font-size: 12px; color: #e6edf3; }
+.pipe-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pipe-table th { color: #7d8590; font-size: 11px; text-align: left; padding: 6px 8px; border-bottom: 0.5px solid #30363d; font-weight: 500; }
+.pipe-table td { padding: 7px 8px; border-bottom: 0.5px solid #21262d; color: #e6edf3; }
+.pipe-table tr:last-child td { border-bottom: none; }
+.stage-badge { font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+.legend-row { display: flex; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #7d8590; }
+.legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+</style>
+
+<div class="dash">
+  <div class="top-bar">
+    <span class="dash-title">Sales Dashboard</span>
+    <span class="live-badge">Live</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('sales')">Sales Performance</button>
+    <button class="tab" onclick="switchTab('retention')">Customer Retention</button>
+    <button class="tab" onclick="switchTab('pipeline')">Pipeline Tracker</button>
+  </div>
+
+  <!-- ── SALES SECTION ── -->
+  <div class="section active" id="sec-sales">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-lbl">Revenue</div><div class="kpi-val teal" id="s-rev">$347,000</div><div class="kpi-sub gray" id="s-rev-sub">vs $500,000 target</div></div>
+      <div class="kpi"><div class="kpi-lbl">Target attainment</div><div class="kpi-val" id="s-att">69.4%</div><div class="kpi-sub gray" id="s-att-sub">30.6% remaining</div></div>
+      <div class="kpi"><div class="kpi-lbl">Win rate</div><div class="kpi-val amber" id="s-wr">58.1%</div><div class="kpi-sub gray" id="s-wr-sub">43 of 74 deals</div></div>
+      <div class="kpi"><div class="kpi-lbl">Avg deal value</div><div class="kpi-val blue" id="s-adv">$8,070</div><div class="kpi-sub gray">per closed deal</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-lbl">Monthly revenue vs target</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#3fc9a0"></span>Revenue</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#58a6ff;border:1px dashed #58a6ff"></span>Target</span>
+        </div>
+        <div style="position:relative;height:180px"><canvas id="revChart" role="img" aria-label="Monthly revenue vs target bar chart for Jan to Jun">Monthly revenue compared to monthly target for 6 months.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">Top performers</div>
+        <div id="top-reps"></div>
+        <div style="margin-top:12px">
+          <div class="card-lbl">Team attainment</div>
+          <div id="team-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="edit-bar">
+      <div class="edit-lbl">Edit your numbers — then hit refresh</div>
+      <div class="inp-grid">
+        <div class="inp-group"><label>Annual target ($)</label><input id="i-target" type="number" value="500000"></div>
+        <div class="inp-group"><label>Revenue achieved ($)</label><input id="i-rev" type="number" value="347000"></div>
+        <div class="inp-group"><label>Total leads</label><input id="i-leads" type="number" value="74"></div>
+        <div class="inp-group"><label>Deals closed</label><input id="i-deals" type="number" value="43"></div>
+        <div class="inp-group"><label>Avg deal value ($)</label><input id="i-adv" type="number" value="8070"></div>
+      </div>
+      <div class="inp-grid" style="margin-top:8px">
+        <div class="inp-group"><label>Jan ($)</label><input id="i-m1" type="number" value="42000"></div>
+        <div class="inp-group"><label>Feb ($)</label><input id="i-m2" type="number" value="38000"></div>
+        <div class="inp-group"><label>Mar ($)</label><input id="i-m3" type="number" value="55000"></div>
+        <div class="inp-group"><label>Apr ($)</label><input id="i-m4" type="number" value="61000"></div>
+        <div class="inp-group"><label>May ($)</label><input id="i-m5" type="number" value="72000"></div>
+      </div>
+      <div class="inp-grid" style="margin-top:8px">
+        <div class="inp-group"><label>Jun ($)</label><input id="i-m6" type="number" value="79000"></div>
+        <div class="inp-group"><label>Jan target ($)</label><input id="i-t1" type="number" value="58000"></div>
+        <div class="inp-group"><label>Feb target ($)</label><input id="i-t2" type="number" value="52000"></div>
+        <div class="inp-group"><label>Mar target ($)</label><input id="i-t3" type="number" value="60000"></div>
+        <div class="inp-group"><label>Apr target ($)</label><input id="i-t4" type="number" value="65000"></div>
+      </div>
+      <div class="inp-grid" style="margin-top:8px">
+        <div class="inp-group"><label>May target ($)</label><input id="i-t5" type="number" value="70000"></div>
+        <div class="inp-group"><label>Jun target ($)</label><input id="i-t6" type="number" value="75000"></div>
+      </div>
+      <button class="refresh-btn" onclick="refreshSales()">Refresh</button>
+    </div>
+  </div>
+
+  <!-- ── RETENTION SECTION ── -->
+  <div class="section" id="sec-retention">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-lbl">Retention rate</div><div class="kpi-val teal" id="r-ret">87.1%</div><div class="kpi-sub teal" id="r-ret-sub">Healthy range</div></div>
+      <div class="kpi"><div class="kpi-lbl">Churn rate</div><div class="kpi-val red" id="r-churn">12.9%</div><div class="kpi-sub gray" id="r-churn-sub">11 clients lost</div></div>
+      <div class="kpi"><div class="kpi-lbl">Net revenue retained</div><div class="kpi-val teal" id="r-nrr">0%</div><div class="kpi-sub gray">incl. expansions</div></div>
+      <div class="kpi"><div class="kpi-lbl">Avg client lifetime</div><div class="kpi-val amber" id="r-ltv">8 mo</div><div class="kpi-sub gray">estimated tenure</div></div>
+    </div>
+
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-lbl">Retention trend — 6 months</div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="legend-dot" style="background:#3fc9a0"></span>Retention %</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f85149"></span>Churn %</span>
+        </div>
+        <div style="position:relative;height:180px"><canvas id="retChart" role="img" aria-label="Line chart of retention and churn rate over 6 months">Retention rate trending up, churn rate trending down over 6 months.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">Churn reasons</div>
+        <div id="churn-reasons"></div>
+        <div style="margin-top:14px">
+          <div class="card-lbl">Clients at a glance</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+            <div style="background:#0d1117;border-radius:8px;padding:8px;text-align:center">
+              <div class="teal" style="font-size:18px;font-weight:500" id="r-active">0</div>
+              <div style="font-size:10px;color:#7d8590">Active</div>
+            </div>
+            <div style="background:#0d1117;border-radius:8px;padding:8px;text-align:center">
+              <div class="red" style="font-size:18px;font-weight:500" id="r-churned">0</div>
+              <div style="font-size:10px;color:#7d8590">Churned</div>
+            </div>
+            <div style="background:#0d1117;border-radius:8px;padding:8px;text-align:center">
+              <div class="blue" style="font-size:18px;font-weight:500" id="r-new">0</div>
+              <div style="font-size:10px;color:#7d8590">New</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-lbl">Retention by segment</div>
+      <div id="seg-bars"></div>
+    </div>
+
+    <div class="edit-bar">
+      <div class="edit-lbl">Edit retention data — then hit refresh</div>
+      <div class="inp-grid">
+        <div class="inp-group"><label>Clients — start</label><input id="r-start" type="number" value="85"></div>
+        <div class="inp-group"><label>Clients — end</label><input id="r-end" type="number" value="79"></div>
+        <div class="inp-group"><label>New clients</label><input id="r-new-inp" type="number" value="11"></div>
+        <div class="inp-group"><label>Base revenue ($)</label><input id="r-base" type="number" value="95000"></div>
+        <div class="inp-group"><label>Expansion ($)</label><input id="r-exp" type="number" value="18000"></div>
+      </div>
+      <div class="inp-grid" style="margin-top:8px">
+        <div class="inp-group"><label>Revenue lost ($)</label><input id="r-lost" type="number" value="7000"></div>
+      </div>
+      <button class="refresh-btn" onclick="refreshRetention()">Refresh</button>
+    </div>
+  </div>
+
+  <!-- ── PIPELINE SECTION ── -->
+  <div class="section" id="sec-pipeline">
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-lbl">Total pipeline</div><div class="kpi-val teal" id="p-total">$0</div><div class="kpi-sub gray">gross value</div></div>
+      <div class="kpi"><div class="kpi-lbl">Weighted pipeline</div><div class="kpi-val blue" id="p-weighted">$0</div><div class="kpi-sub gray">by probability</div></div>
+      <div class="kpi"><div class="kpi-lbl">Deals in pipeline</div><div class="kpi-val amber" id="p-count">0</div><div class="kpi-sub gray" id="p-won">0 closed won</div></div>
+      <div class="kpi"><div class="kpi-lbl">Avg probability</div><div class="kpi-val" id="p-avgprob">0%</div><div class="kpi-sub gray">across all deals</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:10px">
+      <div class="card-lbl">Live pipeline deals — edit any cell</div>
+      <div style="overflow-x:auto">
+        <table class="pipe-table" id="pipe-table">
+          <thead>
+            <tr>
+              <th>Client</th>
+              <th>Value ($)</th>
+              <th>Stage</th>
+              <th>Prob %</th>
+              <th>Close</th>
+              <th>Weighted ($)</th>
+            </tr>
+          </thead>
+          <tbody id="pipe-body"></tbody>
+          <tfoot>
+            <tr>
+              <td style="font-weight:500;color:#7d8590;font-size:11px">TOTAL</td>
+              <td style="font-weight:500;color:#e3b341" id="p-foot-total">$0</td>
+              <td></td><td></td><td></td>
+              <td style="font-weight:500;color:#3fc9a0" id="p-foot-weighted">$0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-lbl">Pipeline by stage</div>
+        <div style="position:relative;height:180px"><canvas id="stageChart" role="img" aria-label="Donut chart showing pipeline deals by stage">Pipeline split by prospecting, proposal, negotiation, and closed won.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-lbl">Deal value by stage</div>
+        <div style="position:relative;height:180px"><canvas id="stageValChart" role="img" aria-label="Bar chart showing total deal value by stage">Total deal value per pipeline stage.</canvas></div>
+      </div>
+    </div>
+
+    <div class="edit-bar" style="margin-top:10px">
+      <div class="edit-lbl">Add a new deal</div>
+      <div class="inp-grid">
+        <div class="inp-group"><label>Client name</label><input id="new-client" type="text" placeholder="Company"></div>
+        <div class="inp-group"><label>Deal value ($)</label><input id="new-val" type="number" placeholder="50000"></div>
+        <div class="inp-group"><label>Stage</label><input id="new-stage" type="text" placeholder="Proposal"></div>
+        <div class="inp-group"><label>Probability (%)</label><input id="new-prob" type="number" placeholder="60"></div>
+        <div class="inp-group"><label>Expected close</label><input id="new-close" type="text" placeholder="Aug 2026"></div>
+      </div>
+      <button class="refresh-btn" onclick="addDeal()" style="margin-right:8px">Add deal</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun'];
+const TEAM = [
+  {name:'Hani M.', initials:'HM', color:'#3fc9a0', bg:'#0f2a22', pct:94, val:'$78K', deals:18},
+  {name:'Sara K.', initials:'SK', color:'#58a6ff', bg:'#0d1f36', pct:81, val:'$62K', deals:14},
+  {name:'Omar R.', initials:'OR', color:'#e3b341', bg:'#2a1f05', pct:73, val:'$51K', deals:11},
+  {name:'Layla T.', initials:'LT', color:'#bc8cff', bg:'#1a0f2e', pct:65, val:'$44K', deals:9},
+];
+const CHURN_REASONS = [
+  {r:'Price / budget cuts', p:32, c:'#f85149'},
+  {r:'Competitor switched', p:26, c:'#e3b341'},
+  {r:'Product fit', p:21, c:'#58a6ff'},
+  {r:'Poor onboarding', p:13, c:'#bc8cff'},
+  {r:'No engagement', p:8, c:'#7d8590'},
+];
+const SEGMENTS = [
+  {n:'Enterprise', p:94, c:'#3fc9a0'},
+  {n:'Mid-market', p:83, c:'#58a6ff'},
+  {n:'SMB', p:71, c:'#e3b341'},
+  {n:'Starter', p:58, c:'#bc8cff'},
+];
+let DEALS = [
+  {client:'Acme Corp',      val:95000, stage:'Negotiation', prob:80, close:'Jul 2026'},
+  {client:'Delta Solutions',val:62000, stage:'Proposal',    prob:55, close:'Aug 2026'},
+  {client:'NovaTech',       val:48000, stage:'Prospecting', prob:25, close:'Sep 2026'},
+  {client:'Gulf Trading',   val:130000,stage:'Negotiation', prob:75, close:'Jul 2026'},
+  {client:'Apex Group',     val:37000, stage:'Proposal',    prob:60, close:'Aug 2026'},
+  {client:'Bluewave Inc',   val:85000, stage:'Closed Won',  prob:100,close:'Jun 2026'},
+  {client:'Meridian Co.',   val:29000, stage:'Prospecting', prob:20, close:'Oct 2026'},
+  {client:'Starline Ltd',   val:54000, stage:'Proposal',    prob:50, close:'Aug 2026'},
+];
+
+const fmt = n => '$' + Math.round(n).toLocaleString();
+const pct = n => Math.round(n) + '%';
+
+let revChart, retChart, stageChart, stageValChart;
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['sales','retention','pipeline'][i] === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('sec-' + tab).classList.add('active');
+  if(tab==='pipeline') { setTimeout(()=>{ if(stageChart) stageChart.resize(); if(stageValChart) stageValChart.resize(); },50); }
+  if(tab==='sales') { setTimeout(()=>{ if(revChart) revChart.resize(); },50); }
+  if(tab==='retention') { setTimeout(()=>{ if(retChart) retChart.resize(); },50); }
+}
+
+function buildTeam() {
+  document.getElementById('top-reps').innerHTML = TEAM.map(t => `
+    <div class="rep-row">
+      <div class="avatar" style="background:${t.bg};color:${t.color}">${t.initials}</div>
+      <div class="rep-info"><p>${t.name}</p><span>${t.deals} deals</span></div>
+      <span class="rep-val" style="color:${t.color}">${t.val}</span>
+    </div>`).join('');
+  document.getElementById('team-bars').innerHTML = TEAM.map(t => `
+    <div class="bar-row">
+      <span class="bar-name" style="font-size:11px">${t.name}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${t.pct}%;background:${t.color}"></div></div>
+      <span class="bar-pct">${t.pct}%</span>
+    </div>`).join('');
+}
+
+function refreshSales() {
+  const target = +document.getElementById('i-target').value || 500000;
+  const rev = +document.getElementById('i-rev').value || 347000;
+  const leads = +document.getElementById('i-leads').value || 74;
+  const deals = +document.getElementById('i-deals').value || 43;
+  const adv = +document.getElementById('i-adv').value || 8070;
+  const monthly = [1,2,3,4,5,6].map(i => +document.getElementById('i-m'+i).value || 0);
+  const targets = [1,2,3,4,5,6].map(i => +document.getElementById('i-t'+i).value || 0);
+  const att = rev / target * 100;
+  const wr = deals / leads * 100;
+
+  document.getElementById('s-rev').textContent = fmt(rev);
+  document.getElementById('s-rev-sub').textContent = `vs ${fmt(target)} target`;
+  document.getElementById('s-att').textContent = pct(att);
+  document.getElementById('s-att').className = 'kpi-val ' + (att>=100?'teal':att>=75?'amber':'red');
+  document.getElementById('s-att-sub').textContent = att>=100 ? 'Target exceeded!' : pct(100-att) + ' remaining';
+  document.getElementById('s-wr').textContent = pct(wr);
+  document.getElementById('s-wr-sub').textContent = deals + ' of ' + leads + ' deals';
+  document.getElementById('s-adv').textContent = fmt(adv);
+
+  revChart.data.datasets[0].data = monthly;
+  revChart.data.datasets[1].data = targets;
+  revChart.update();
+}
+
+function refreshRetention() {
+  const start = +document.getElementById('r-start').value || 85;
+  const end = +document.getElementById('r-end').value || 79;
+  const newC = +document.getElementById('r-new-inp').value || 11;
+  const base = +document.getElementById('r-base').value || 95000;
+  const exp = +document.getElementById('r-exp').value || 18000;
+  const lost = +document.getElementById('r-lost').value || 7000;
+
+  const churned = Math.max(0, start - (end - newC));
+  const retRate = ((start - churned) / start) * 100;
+  const churnRate = 100 - retRate;
+  const ltv = churnRate > 0 ? Math.round(100 / churnRate) : 99;
+  const nrr = ((base - lost + exp) / base) * 100;
+
+  document.getElementById('r-ret').textContent = pct(retRate);
+  document.getElementById('r-ret').className = 'kpi-val ' + (retRate>=85?'teal':retRate>=70?'amber':'red');
+  document.getElementById('r-ret-sub').textContent = retRate>=85 ? 'Healthy range' : retRate>=70 ? 'Needs attention' : 'Critical';
+  document.getElementById('r-churn').textContent = pct(churnRate);
+  document.getElementById('r-churn-sub').textContent = churned + ' clients lost';
+  document.getElementById('r-nrr').textContent = pct(nrr);
+  document.getElementById('r-nrr').className = 'kpi-val ' + (nrr>=100?'teal':'red');
+  document.getElementById('r-ltv').textContent = ltv + ' mo';
+  document.getElementById('r-active').textContent = end;
+  document.getElementById('r-churned').textContent = churned;
+  document.getElementById('r-new').textContent = newC;
+}
+
+function buildRetentionStatic() {
+  document.getElementById('churn-reasons').innerHTML = CHURN_REASONS.map(r => `
+    <div class="reason-row">
+      <span class="reason-name">${r.r}</span>
+      <span style="font-size:12px;font-weight:500;color:${r.c}">${r.p}%</span>
+    </div>`).join('');
+  document.getElementById('seg-bars').innerHTML = SEGMENTS.map(s => `
+    <div class="bar-row">
+      <span class="bar-name">${s.n}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${s.p}%;background:${s.c}"></div></div>
+      <span class="bar-pct">${s.p}%</span>
+    </div>`).join('');
+}
+
+function renderPipeline() {
+  const body = document.getElementById('pipe-body');
+  body.innerHTML = DEALS.map((d,i) => {
+    const w = Math.round(d.val * d.prob / 100);
+    const sc = d.stage==='Closed Won' ? '#3fc9a0' : d.stage==='Negotiation' ? '#e3b341' : d.stage==='Proposal' ? '#58a6ff' : '#7d8590';
+    const sbg = d.stage==='Closed Won' ? '#0f2a22' : d.stage==='Negotiation' ? '#2a1f05' : d.stage==='Proposal' ? '#0d1f36' : '#21262d';
+    return `<tr>
+      <td contenteditable="true" onblur="updateDeal(${i},'client',this.textContent)">${d.client}</td>
+      <td contenteditable="true" onblur="updateDeal(${i},'val',this.textContent)">${d.val.toLocaleString()}</td>
+      <td><span class="stage-badge" style="background:${sbg};color:${sc}">${d.stage}</span></td>
+      <td contenteditable="true" onblur="updateDeal(${i},'prob',this.textContent)">${d.prob}%</td>
+      <td>${d.close}</td>
+      <td style="color:#3fc9a0">${fmt(w)}</td>
+    </tr>`;
+  }).join('');
+  const total = DEALS.reduce((s,d) => s+d.val, 0);
+  const weighted = DEALS.reduce((s,d) => s+d.val*d.prob/100, 0);
+  const won = DEALS.filter(d=>d.stage==='Closed Won').length;
+  const avgProb = DEALS.length ? DEALS.reduce((s,d)=>s+d.prob,0)/DEALS.length : 0;
+
+  document.getElementById('p-total').textContent = fmt(total);
+  document.getElementById('p-weighted').textContent = fmt(weighted);
+  document.getElementById('p-count').textContent = DEALS.length;
+  document.getElementById('p-won').textContent = won + ' closed won';
+  document.getElementById('p-avgprob').textContent = pct(avgProb);
+  document.getElementById('p-avgprob').className = 'kpi-val ' + (avgProb>=70?'teal':avgProb>=50?'amber':'red');
+  document.getElementById('p-foot-total').textContent = fmt(total);
+  document.getElementById('p-foot-weighted').textContent = fmt(weighted);
+  updateStageCharts();
+}
+
+function updateDeal(i, field, val) {
+  if(field==='val') DEALS[i].val = parseFloat(val.replace(/[^0-9.]/g,'')) || 0;
+  else if(field==='prob') DEALS[i].prob = parseFloat(val) || 0;
+  else DEALS[i][field] = val.trim();
+  renderPipeline();
+}
+
+function addDeal() {
+  const client = document.getElementById('new-client').value.trim();
+  const val = parseFloat(document.getElementById('new-val').value) || 0;
+  const stage = document.getElementById('new-stage').value.trim() || 'Prospecting';
+  const prob = parseFloat(document.getElementById('new-prob').value) || 50;
+  const close = document.getElementById('new-close').value.trim() || 'TBD';
+  if(!client) return;
+  DEALS.push({client, val, stage, prob, close});
+  ['new-client','new-val','new-stage','new-prob','new-close'].forEach(id => document.getElementById(id).value = '');
+  renderPipeline();
+}
+
+function updateStageCharts() {
+  const stages = ['Prospecting','Proposal','Negotiation','Closed Won'];
+  const counts = stages.map(s => DEALS.filter(d=>d.stage===s).length);
+  const vals = stages.map(s => DEALS.filter(d=>d.stage===s).reduce((sum,d)=>sum+d.val,0));
+  stageChart.data.datasets[0].data = counts;
+  stageChart.update();
+  stageValChart.data.datasets[0].data = vals;
+  stageValChart.update();
+}
+
+function initCharts() {
+  revChart = new Chart(document.getElementById('revChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        {label:'Revenue', data:[42000,38000,55000,61000,72000,79000], backgroundColor:'#3fc9a0', borderRadius:4, order:2},
+        {label:'Target', data:[58000,52000,60000,65000,70000,75000], type:'line', borderColor:'#58a6ff', borderDash:[4,4], borderWidth:1.5, pointRadius:3, pointBackgroundColor:'#58a6ff', fill:false, order:1, tension:0.3}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.y.toLocaleString()}}},
+      scales:{
+        x:{ticks:{color:'#7d8590',font:{size:10}}, grid:{color:'#21262d'}, border:{color:'#30363d'}},
+        y:{ticks:{color:'#7d8590',font:{size:10}, callback:v=>'$'+(v/1000)+'K'}, grid:{color:'#21262d'}, border:{color:'#30363d'}}
+      }
+    }
+  });
+
+  retChart = new Chart(document.getElementById('retChart'), {
+    type:'line',
+    data:{
+      labels: MONTHS,
+      datasets:[
+        {label:'Retention %', data:[88,85,87,90,88,92], borderColor:'#3fc9a0', backgroundColor:'rgba(63,201,160,0.07)', borderWidth:2, pointRadius:3, fill:true, tension:0.4},
+        {label:'Churn %', data:[12,15,13,10,12,8], borderColor:'#f85149', backgroundColor:'rgba(248,81,73,0.05)', borderWidth:2, pointRadius:3, borderDash:[4,4], fill:true, tension:0.4}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.parsed.y}%`}}},
+      scales:{
+        x:{ticks:{color:'#7d8590',font:{size:10}}, grid:{color:'#21262d'}, border:{color:'#30363d'}},
+        y:{min:0,max:100,ticks:{color:'#7d8590',font:{size:10}, callback:v=>v+'%'}, grid:{color:'#21262d'}, border:{color:'#30363d'}}
+      }
+    }
+  });
+
+  stageChart = new Chart(document.getElementById('stageChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Prospecting','Proposal','Negotiation','Closed Won'],
+      datasets:[{data:[2,3,2,1], backgroundColor:['#30363d','#1f3a5c','#2a1f05','#3fc9a0'], borderColor:'#161b22', borderWidth:3}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed}`}}}
+    }
+  });
+
+  stageValChart = new Chart(document.getElementById('stageValChart'), {
+    type:'bar',
+    data:{
+      labels:['Prospecting','Proposal','Negotiation','Won'],
+      datasets:[{label:'Value ($)', data:[77000,153000,225000,85000], backgroundColor:['#30363d','#58a6ff','#e3b341','#3fc9a0'], borderRadius:4}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.y.toLocaleString()}}},
+      scales:{
+        x:{ticks:{color:'#7d8590',font:{size:10}}, grid:{color:'#21262d'}, border:{color:'#30363d'}},
+        y:{ticks:{color:'#7d8590',font:{size:10}, callback:v=>'$'+(v/1000)+'K'}, grid:{color:'#21262d'}, border:{color:'#30363d'}}
+      }
+    }
+  });
+
+  buildTeam();
+  buildRetentionStatic();
+  refreshRetention();
+  renderPipeline();
+}
+
+if(window.Chart) initCharts();
+else document.querySelector('script[src*="chart"]').addEventListener('load', initCharts);
+</script>
